@@ -1,0 +1,100 @@
+@model InvoicePanel.Models.Invoice
+@{
+    ViewData["Title"] = $"Invoice {Model.InvoiceNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+    <a asp-action="Index" class="btn btn-secondary">← Back to Invoices</a>
+    <div>
+        @if (Model.Status != "paid")
+        {
+            <form asp-action="MarkAsPaid" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-success">✓ Mark as Paid</button>
+            </form>
+        }
+        <a asp-action="DownloadPdf" asp-route-id="@Model.Id" class="btn btn-danger">⬇ Download PDF</a>
+        <button onclick="window.print()" class="btn btn-outline-dark">🖨 Print</button>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success d-print-none">@TempData["Success"]</div>
+}
+
+<div class="card shadow-sm p-4" id="invoicePrintArea">
+    <div class="row mb-4">
+        <div class="col-6">
+            <h3 class="fw-bold text-primary">INVOICE</h3>
+            <p class="mb-0"><strong>Invoice #:</strong> @Model.InvoiceNumber</p>
+            <p class="mb-0"><strong>Date:</strong> @Model.InvoiceDate.ToString("dd MMM yyyy")</p>
+            <p class="mb-0"><strong>Due Date:</strong> @Model.DueDate.ToString("dd MMM yyyy")</p>
+        </div>
+        <div class="col-6 text-end">
+            <h5>Bill To:</h5>
+            <p class="fw-bold mb-0">@Model.Customer?.Name</p>
+            <p class="mb-0">@Model.Customer?.Email</p>
+            <p class="mb-0">@Model.Customer?.Phone</p>
+            <p class="mb-0">@Model.Customer?.Address</p>
+            <div class="mt-2">
+                <span class="badge @(Model.Status == "Paid" ? "bg-success" : "bg-warning text-dark") fs-6">@Model.Status</span>
+            </div>
+        </div>
+    </div>
+
+    <table class="table table-bordered">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th class="text-center">Qty</th>
+                <th class="text-end">Unit Price</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ int sr = 1; }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@(sr++)</td>
+                    <td>@item.Description</td>
+                    <td class="text-center">@item.Quantity</td>
+                    <td class="text-end">@item.UnitPrice.ToString("N2")</td>
+                    <td class="text-end">@item.Total.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="row justify-content-end mt-3">
+        <div class="col-md-4">
+            <table class="table table-sm">
+                <tr>
+                    <td>Sub Total:</td>
+                    <td class="text-end fw-semibold">@Model.SubTotal.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td>Tax:</td>
+                    <td class="text-end">@Model.TaxAmount.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td>Discount:</td>
+                    <td class="text-end">-@Model.Discount.ToString("N2")</td>
+                </tr>
+                <tr class="table-primary fw-bold fs-5">
+                    <td>Grand Total:</td>
+                    <td class="text-end">@Model.GrandTotal.ToString("N2")</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Notes))
+    {
+        <div class="mt-4 pt-3 border-top">
+            <strong>Notes:</strong>
+            <p class="text-muted mb-0">@Model.Notes</p>
+        </div>
+    }
+</div>

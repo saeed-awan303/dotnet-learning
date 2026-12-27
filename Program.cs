@@ -1,7 +1,10 @@
 using InvoicePanel.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 
+QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.UseSystemFonts=true;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.

@@ -1,0 +1,173 @@
+@model InvoicePanel.Models.Invoice
+@{
+    ViewData["Title"] = "Create Invoice";
+}
+
+<form asp-action="Create" method="post" id="invoiceForm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Create New Invoice</h2>
+        <div>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Invoice</button>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <!-- Master Info Card -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="InvoiceNumber" class="form-label">Invoice Number</label>
+                    <input asp-for="InvoiceNumber" class="form-control fw-bold" readonly />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="CustomerId" class="form-label">Select Customer *</label>
+                    <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
+                        <option value="">-- Choose Customer --</option>
+                    </select>
+                    <span asp-validation-for="CustomerId" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="InvoiceDate" class="form-label">Invoice Date</label>
+                    <input asp-for="InvoiceDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="DueDate" class="form-label">Due Date</label>
+                    <input asp-for="DueDate" type="date" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+     <!-- Line Items Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Invoice Items</h5>
+            <button type="button" class="btn btn-sm btn-success" id="addRowBtn">+ Add Item</button>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-bordered mb-0" id="itemsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 45%;">Description</th>
+                        <th style="width: 15%;">Qty</th>
+                        <th style="width: 18%;">Unit Price</th>
+                        <th style="width: 17%;">Total</th>
+                        <th style="width: 5%;"></th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody">
+                    <tr>
+                        <td><input name="Items[0].Description" class="form-control" placeholder="Service or Product name" required /></td>
+                        <td><input name="Items[0].Quantity" type="number" min="1" value="1" class="form-control qty" required /></td>
+                        <td><input name="Items[0].UnitPrice" type="number" step="0.01" min="0" value="0" class="form-control price" required /></td>
+                        <td><input type="text" class="form-control row-total bg-light" value="0.00" readonly /></td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-danger remove-row">×</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Totals & Notes -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <label asp-for="Notes" class="form-label">Notes / Payment Terms</label>
+                    <textarea asp-for="Notes" class="form-control" rows="4" placeholder="Thank you for your business..."></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Sub Total:</span>
+                        <strong id="subTotalDisplay">0.00</strong>
+                    </div>
+                    <div class="row align-items-center mb-2">
+                        <div class="col-6">Tax Amount (+):</div>
+                        <div class="col-6">
+                            <input asp-for="TaxAmount" type="number" step="0.01" value="0" class="form-control form-control-sm text-end calc-trigger" id="taxInput" />
+                        </div>
+                    </div>
+                    <div class="row align-items-center mb-3">
+                        <div class="col-6">Discount (-):</div>
+                        <div class="col-6">
+                            <input asp-for="Discount" type="number" step="0.01" value="0" class="form-control form-control-sm text-end calc-trigger" id="discountInput" />
+                        </div>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between fs-5 fw-bold text-primary">
+                        <span>Grand Total:</span>
+                        <span id="grandTotalDisplay">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const itemsBody = document.getElementById('itemsBody');
+        const addRowBtn = document.getElementById('addRowBtn');
+
+        function recalculate() {
+            let subTotal = 0;
+            document.querySelectorAll('#itemsBody tr').forEach((row, index) => {
+                // Re-index inputs taake ASP.NET Core Model Binder list ko sahi bind kare
+                row.querySelector('input[name*="Description"]').name = `Items[${index}].Description`;
+                const qtyInput = row.querySelector('.qty');
+                const priceInput = row.querySelector('.price');
+                qtyInput.name = `Items[${index}].Quantity`;
+                priceInput.name = `Items[${index}].UnitPrice`;
+
+                const qty = parseFloat(qtyInput.value) || 0;
+                const price = parseFloat(priceInput.value) || 0;
+                const rowTotal = qty * price;
+
+                row.querySelector('.row-total').value = rowTotal.toFixed(2);
+                subTotal += rowTotal;
+            });
+
+            const tax = parseFloat(document.getElementById('taxInput').value) || 0;
+            const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+            const grandTotal = (subTotal + tax) - discount;
+
+            document.getElementById('subTotalDisplay').innerText = subTotal.toFixed(2);
+            document.getElementById('grandTotalDisplay').innerText = grandTotal.toFixed(2);
+        }
+
+        addRowBtn.addEventListener('click', () => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input name="Items[0].Description" class="form-control" placeholder="Service or Product name" required /></td>
+                <td><input name="Items[0].Quantity" type="number" min="1" value="1" class="form-control qty" required /></td>
+                <td><input name="Items[0].UnitPrice" type="number" step="0.01" min="0" value="0" class="form-control price" required /></td>
+                <td><input type="text" class="form-control row-total bg-light" value="0.00" readonly /></td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-danger remove-row">×</button></td>
+            `;
+            itemsBody.appendChild(tr);
+            recalculate();
+        });
+
+        itemsBody.addEventListener('click', (e) => {
+            if (e.target.classList.contains('remove-row')) {
+                if (itemsBody.rows.length > 1) {
+                    e.target.closest('tr').remove();
+                    recalculate();
+                }
+            }
+        });
+
+        document.getElementById('invoiceForm').addEventListener('input', (e) => {
+            if (e.target.classList.contains('qty') || e.target.classList.contains('price') || e.target.classList.contains('calc-trigger')) {
+                recalculate();
+            }
+        });
+    </script>
+}
